@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Gardener | Procedural Mindfulness</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f0e6d2; /* Sand color */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            color: #4a4a4a;
+            overflow: hidden;
+        }
+        canvas {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            cursor: pointer;
+            max-width: 90vw;
+            max-height: 80vh;
+        }
+        h1 {
+            margin-bottom: 10px;
+            font-weight: normal;
+            letter-spacing: 2px;
+            font-size: 1.5rem;
+        }
+        p {
+            margin-top: 15px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+        }
+        button {
+            background: transparent;
+            border: 1px solid #8c8c8c;
+            padding: 8px 16px;
+            font-family: inherit;
+            color: inherit;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #e6dac0;
+            border-color: #4a4a4a;
+        }
+    </style>
+</head>
+<body>
+    <h1>ZEN GARDENER</h1>
+    <canvas id="garden"></canvas>
+    <div class="controls">
+        <button id="rakeBtn">Rake New Sand</button>
+        <button id="downloadBtn">Save Garden</button>
+    </div>
+    <p>Click the garden or 'Rake New Sand' to find a new pattern.</p>
+
+    <script>
+        const canvas = document.getElementById('garden');
+        const ctx = canvas.getContext('2d');
+        const width = 800;
+        const height = 600;
+        
+        // Handle High DPI
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.scale(dpr, dpr);
+
+        function noise(x, z) {
+            // Simple pseudo-random function for reproducible chaos
+            return Math.sin(x * 12.9898 + z * 78.233) * 43758.5453 - Math.floor(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453);
+        }
+
+        function drawSand() {
+            // Fill background
+            ctx.fillStyle = '#f4ebd9';
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw rake lines
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#e0d4c0';
+            
+            const patternType = Math.random();
+            const time = Date.now() * 0.001;
+
+            ctx.beginPath();
+            
+            if (patternType > 0.6) {
+                // Concentric circles (Ripple)
+                const cx = Math.random() * width;
+                const cy = Math.random() * height;
+                const maxR = Math.max(width, height) * 1.2;
+                for (let r = 10; r < maxR; r += 12) {
+                    ctx.moveTo(cx + r, cy);
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                }
+            } else if (patternType > 0.3) {
+                // Waves
+                const amplitude = 10 + Math.random() * 20;
+                const frequency = 0.01 + Math.random() * 0.02;
+                for (let y = 10; y < height; y += 12) {
+                    for (let x = 0; x < width; x += 5) {
+                        const yOffset = Math.sin(x * frequency) * amplitude;
+                        if (x===0) ctx.moveTo(x, y + yOffset);
+                        else ctx.lineTo(x, y + yOffset);
+                    }
+                }
+            } else {
+                // Straight lines with slight organic wobble
+                for (let x = 10; x < width; x += 15) {
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                }
+            }
+            ctx.stroke();
+            
+            // Texture noise
+            for (let i = 0; i < 5000; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                ctx.fillStyle = Math.random() > 0.5 ? '#e6dac0' : '#ffffff';
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+
+        function drawRocks() {
+            const numRocks = 3 + Math.floor(Math.random() * 4);
+            
+            for (let i = 0; i < numRocks; i++) {
+                const cx = width * 0.15 + Math.random() * width * 0.7;
+                const cy = height * 0.15 + Math.random() * height * 0.7;
+                const size = 15 + Math.random() * 25;
+                
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.1)';
+                ctx.beginPath();
+                ctx.ellipse(cx + 5, cy + 5, size * 1.2, size * 0.8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rock base
+                ctx.fillStyle = '#5a5a5a';
+                ctx.beginPath();
+                // Irregular shape
+                for (let angle = 0; angle < Math.PI * 2; angle += 0.5) {
+                    const r = size + (Math.random() - 0.5) * 10;
+                    const rx = cx + Math.cos(angle) * r;
+                    const ry = cy + Math.sin(angle) * r * 0.8; // Flattened slightly
+                    if (angle === 0) ctx.moveTo(rx, ry);
+                    else ctx.lineTo(rx, ry);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                // Highlight
+                ctx.fillStyle = '#7a7a7a';
+                ctx.beginPath();
+                ctx.arc(cx - size/3, cy - size/3, size/3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function generate() {
+            drawSand();
+            drawRocks();
+        }
+
+        generate();
+
+        document.getElementById('rakeBtn').addEventListener('click', generate);
+        canvas.addEventListener('click', generate);
+        
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `zen-garden-${Date.now()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    </script>
+</body>
+</html>
